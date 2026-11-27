@@ -37,14 +37,27 @@ RED = (255, 59, 48)
 RED_GLOW = (255, 59, 48, 60)
 DARK = (13, 13, 18)
 
-FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+# The bold font ships inside the repo (fonts/DejaVuSans-Bold.ttf) so the
+# program renders the same on any machine; the system copy is a fallback
+# for machines that already have it installed.
+BUNDLED_FONT = Path(__file__).resolve().parent / "fonts" / "DejaVuSans-Bold.ttf"
+SYSTEM_FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 TOP_LINES = ["MY AI AGENT", "WENT ROGUE"]
 BOTTOM_LINES = ["IT READ THE RULES.", "THEN IT UNIONIZED."]
 
 
 def load_font(size):
-    """Load the bold font at the given size."""
-    return ImageFont.truetype(FONT_BOLD, size)
+    """Load the bold font at the given size.
+
+    Prefer the font bundled with the repo, then the system copy, then
+    Pillow's built-in default so the run still completes anywhere.
+    """
+    for candidate in (BUNDLED_FONT, SYSTEM_FONT):
+        try:
+            return ImageFont.truetype(str(candidate), size)
+        except (OSError, IOError):
+            continue
+    return ImageFont.load_default()
 
 
 def draw_centered(draw, lines, font, y, fill, spacing=12):
